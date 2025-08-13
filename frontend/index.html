@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChatGPT</title>
+    <style>
+        :root {
+            --primary-bg: #343541;
+            --message-bg-user: #444654;
+            --message-bg-bot: #343541;
+            --text-color: #d1d5db;
+            --input-bg: #40414f;
+            --button-bg: #19c37d;
+            --button-hover: #15a46c;
+            --sidebar-bg: #202123;
+        }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--primary-bg);
+            color: var(--text-color);
+            height: 100vh;
+            display: flex;
+        }
+        
+        .sidebar {
+            width: 260px;
+            background-color: var(--sidebar-bg);
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .new-chat-btn {
+            background-color: var(--input-bg);
+            color: white;
+            border: 1px solid #4d4d4f;
+            border-radius: 4px;
+            padding: 12px;
+            margin: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .new-chat-btn:hover {
+            background-color: #2b2c2f;
+        }
+        
+        .history {
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+        
+        .history-item {
+            padding: 12px;
+            margin: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .history-item:hover {
+            background-color: #2b2c3b;
+        }
+        
+        .user-section {
+            padding: 12px;
+            border-top: 1px solid #4d4d4f;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .main {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            max-height: 100vh;
+        }
+        
+        .chat-header {
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid #4d4d4f;
+        }
+        
+        .chat-messages {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .message {
+            display: flex;
+            max-width: 800px;
+            margin: 0 auto;
+            width: 100%;
+            gap: 20px;
+        }
+        
+        .user-message {
+            background-color: var(--message-bg-user);
+        }
+        
+        .bot-message {
+            background-color: var(--message-bg-bot);
+        }
+        
+        .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 4px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        
+        .user-avatar {
+            background-color: #19c37d;
+        }
+        
+        .bot-avatar {
+            background-color: #5436da;
+        }
+        
+        .message-content {
+            flex-grow: 1;
+            padding-top: 5px;
+            line-height: 1.5;
+        }
+        
+        .chat-input-container {
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            background-color: var(--primary-bg);
+            position: relative;
+        }
+        
+        .chat-input-box {
+            max-width: 800px;
+            width: 100%;
+            position: relative;
+        }
+        
+        #userInput {
+            width: 100%;
+            padding: 12px 50px 12px 16px;
+            border-radius: 6px;
+            border: none;
+            background-color: var(--input-bg);
+            color: var(--text-color);
+            font-size: 16px;
+            box-shadow: 0 0 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        #userInput:focus {
+            outline: none;
+        }
+        
+        #sendButton {
+            position: absolute;
+            right: 8px;
+            top: 8px;
+            background-color: var(--button-bg);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        #sendButton:hover {
+            background-color: var(--button-hover);
+        }
+        
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 4px 0;
+        }
+        
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--text-color);
+            border-radius: 50%;
+            animation: typingAnimation 1.4s infinite ease-in-out;
+        }
+        
+        .typing-dot:nth-child(1) {
+            animation-delay: 0s;
+        }
+        
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        @keyframes typingAnimation {
+            0%, 60%, 100% {
+                transform: translateY(0);
+            }
+            30% {
+                transform: translateY(-5px);
+            }
+        }
+        
+        .suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 20px;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        .suggestion-card {
+            background-color: var(--input-bg);
+            padding: 12px;
+            border-radius: 8px;
+            width: calc(50% - 20px);
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .suggestion-card:hover {
+            background-color: #4e4f5b;
+        }
+        
+        .suggestion-title {
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+        
+        .suggestion-desc {
+            font-size: 14px;
+            color: #9ca3af;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <button class="new-chat-btn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            New chat
+        </button>
+        <div class="history">
+            <div class="history-item">Explain quantum computing</div>
+            <div class="history-item">How to make a website</div>
+            <div class="history-item">JavaScript tips</div>
+        </div>
+        <div class="user-section">
+            <div class="avatar user-avatar">U</div>
+            <span>User Name</span>
+        </div>
+    </div>
+    
+    <div class="main">
+        <div class="chat-header">
+            <h1>ChatGPT</h1>
+        </div>
+        
+        <div id="chatbox" class="chat-messages">
+            <div class="message bot-message">
+                <div class="avatar bot-avatar">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 8V4H8"></path>
+                        <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                        <path d="M2 14h2"></path>
+                        <path d="M20 14h2"></path>
+                        <path d="M15 13v2"></path>
+                        <path d="M9 13v2"></path>
+                    </svg>
+                </div>
+                <div class="message-content">
+                    <p>Hello! I'm ChatGPT, an AI assistant. How can I help you today?</p>
+                </div>
+            </div>
+            
+            <div class="suggestions">
+                <div class="suggestion-card">
+                    <div class="suggestion-title">Explain quantum computing</div>
+                    <div class="suggestion-desc">in simple terms</div>
+                </div>
+                <div class="suggestion-card">
+                    <div class="suggestion-title">Got any creative ideas</div>
+                    <div class="suggestion-desc">for a 10 year old's birthday?</div>
+                </div>
+                <div class="suggestion-card">
+                    <div class="suggestion-title">How do I make an HTTP request</div>
+                    <div class="suggestion-desc">in JavaScript?</div>
+                </div>
+                <div class="suggestion-card">
+                    <div class="suggestion-title">Write a poem</div>
+                    <div class="suggestion-desc">about artificial intelligence</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="chat-input-container">
+            <div class="chat-input-box">
+                <input type="text" id="userInput" placeholder="Message ChatGPT..." autofocus>
+                <button id="sendButton">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatbox = document.getElementById('chatbox');
+        const userInput = document.getElementById('userInput');
+        const sendButton = document.getElementById('sendButton');
+        const suggestions = document.querySelectorAll('.suggestion-card');
+        
+        // Add message to chat
+        function addMessage(content, isUser) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user-message' : 'bot-message'}`;
+            
+            const avatarDiv = document.createElement('div');
+            avatarDiv.className = `avatar ${isUser ? 'user-avatar' : 'bot-avatar'}`;
+            avatarDiv.innerHTML = isUser ? 'U' : 
+                `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 8V4H8"></path>
+                    <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                    <path d="M2 14h2"></path>
+                    <path d="M20 14h2"></path>
+                    <path d="M15 13v2"></path>
+                    <path d="M9 13v2"></path>
+                </svg>`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            
+            if (!isUser && content === 'typing') {
+                const typingDiv = document.createElement('div');
+                typingDiv.className = 'typing-indicator';
+                typingDiv.innerHTML = `
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                `;
+                contentDiv.appendChild(typingDiv);
+            } else {
+                contentDiv.innerHTML = `<p>${content}</p>`;
+            }
+            
+            messageDiv.appendChild(avatarDiv);
+            messageDiv.appendChild(contentDiv);
+            chatbox.insertBefore(messageDiv, chatbox.lastElementChild);
+            
+            // Scroll to bottom
+            chatbox.scrollTop = chatbox.scrollHeight;
+            
+            return messageDiv;
+        }
+        
+        // Handle sending message
+        function sendMessage() {
+            const message = userInput.value.trim();
+            if (message === '') return;
+            
+            // Add user message
+            addMessage(message, true);
+            userInput.value = '';
+            
+            // Add bot "typing" indicator
+            const botMessage = addMessage('typing', false);
+            
+            // Simulate bot response after delay
+            setTimeout(() => {
+                // Replace typing indicator with actual response
+                const contentDiv = botMessage.querySelector('.message-content');
+                contentDiv.innerHTML = `<p>${getBotResponse(message)}</p>`;
+                
+                // Scroll to bottom again after response
+                chatbox.scrollTop = chatbox.scrollHeight;
+            }, 1000 + Math.random() * 2000);
+        }
+        
+        // Simple bot response logic
+        function getBotResponse(message) {
+            const lowerMsg = message.toLowerCase();
+            
+            if (lowerMsg.includes('hello') || lowerMsg.includes('hi')) {
+                return "Hello there! How can I assist you today?";
+            } else if (lowerMsg.includes('how are you')) {
+                return "I'm just a computer program, so I don't have feelings, but I'm functioning well! How can I help you?";
+            } else if (lowerMsg.includes('quantum')) {
+                return "Quantum computing uses quantum bits or qubits which can exist in multiple states at once (superposition). This allows quantum computers to process complex calculations much faster than classical computers for certain problems.";
+            } else if (lowerMsg.includes('thank')) {
+                return "You're welcome! Is there anything else you'd like to know?";
+            } else {
+                return "I'm an AI assistant designed to provide helpful and harmless responses. Could you clarify your question or ask about something else?";
+            }
+        }
+        
+        // Event listeners
+        sendButton.addEventListener('click', sendMessage);
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+        
+        // Add click handlers for suggestion cards
+        suggestions.forEach(suggestion => {
+            suggestion.addEventListener('click', () => {
+                const title = suggestion.querySelector('.suggestion-title').textContent;
+                const desc = suggestion.querySelector('.suggestion-desc').textContent;
+                userInput.value = `${title} ${desc}`;
+                userInput.focus();
+            });
+        });
+    </script>
+</body>
+</html>
